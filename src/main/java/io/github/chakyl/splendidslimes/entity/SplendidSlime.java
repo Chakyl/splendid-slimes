@@ -87,9 +87,9 @@ public class SplendidSlime extends SlimeEntityBase {
         this.tarred = false;
         this.moveControl = new SlimeMoveControl(this);
 
-        /* Set new slimes to have 0 hunger and set their last digested day to the current day.
-        This avoids instantly ticking them and resetting their hunger to -24k */
-        this.setHunger(0);
+        /* Set new slimes default hunger and their last digested day to the current day.
+        This avoids instantly ticking them and resetting their hunger to -24k on entity spawn */
+        this.setHunger(SplendidSlime.SLIME_MAX_HUNGER / 2);
         this.setDayLastDigested(getDay(this.level()));
     }
 
