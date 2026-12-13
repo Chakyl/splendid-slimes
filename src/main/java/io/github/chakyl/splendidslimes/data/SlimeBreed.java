@@ -69,6 +69,7 @@ import static io.github.chakyl.splendidslimes.util.SlimeBreedRegistration.*;
  * @param positiveCommands    List of commands that will be executed as the slime when happy
  * @param negativeCommands    List of commands that will be executed as the slime when unhappy
  * @param attackCommands      List of commands that will be executed periodically when a slime targets a "hostileToEntities" entity
+ * @param ravenousFoods       List of items and their hunger values to be used by slimes with the "ravenous" trait
  */
 public record SlimeBreed(String breed, MutableComponent name,
                          ItemStack hat, float hatScale, float hatXOffset, float hatYOffset, float hatZOffset,
@@ -83,7 +84,8 @@ public record SlimeBreed(String breed, MutableComponent name,
                          List<MobEffectInstance> negativeEmitEffects,
                          List<String> positiveCommands,
                          List<String> negativeCommands,
-                         List<String> attackCommands, RavenousFoods ravenousFoods) implements CodecProvider<SlimeBreed> {
+                         List<String> attackCommands,
+                         RavenousFoods ravenousFoods) implements CodecProvider<SlimeBreed> {
 
     public static final Codec<SlimeBreed> CODEC = new SlimeBreedCodec();
     public static final List<String> POSSIBLE_TRAITS = Arrays.asList("aquatic", "defiant", "dominant", "recessive", "explosive", "feral", "flaming", "floating", "foodporting", "friendly", "diverse", "handy", "inverse", "largoless", "moody", "nuclear", "picky", "pompous", "photosynthesizing", "putrid", "ravenous", "spiky", "weeping");
@@ -140,7 +142,7 @@ public record SlimeBreed(String breed, MutableComponent name,
         @Override
         public <T> DataResult<T> encode(SlimeBreed input, DynamicOps<T> ops, T prefix) {
             JsonObject obj = new JsonObject();
-            ResourceLocation key = loc( input.breed);
+            ResourceLocation key = loc(input.breed);
             obj.addProperty("breed", input.breed);
             obj.addProperty("name", ((TranslatableContents) input.name.getContents()).getKey());
             obj.add("hat", ItemAdapter.ITEM_READER.toJsonTree(input.hat));
@@ -345,13 +347,22 @@ public record SlimeBreed(String breed, MutableComponent name,
             }
             RavenousFoods ravenousFoods = new RavenousFoods();
             if (obj.has("ravenous_foods")) {
-                for (JsonElement json : GsonHelper.getAsJsonArray(obj, "ravenous_foods")) {
-                    if (json.getAsJsonObject().has("food")) {
-                        ItemStack ravenItem = ItemAdapter.ITEM_READER.fromJson(json.getAsJsonObject().getAsJsonObject("food"), ItemStack.class);
-                        int food = 0;
-                        if (json.getAsJsonObject().has("hunger_amount"))
-                            food = GsonHelper.getAsInt(json.getAsJsonObject(), "hunger_amount");
-                        ravenousFoods.add(new RavenousFood(ravenItem, food));
+                JsonArray parsedFood = GsonHelper.getAsJsonArray(obj, "ravenous_foods");
+                for (JsonElement e : parsedFood) {
+                    if (e.getAsJsonObject().has("food")) {
+                        int hunger_value = 0;
+                        if (e.getAsJsonObject().has("hunger_amount"))
+                            hunger_value = GsonHelper.getAsInt(e.getAsJsonObject(), "hunger_amount");
+
+                        JsonObject foodObj = e.getAsJsonObject().getAsJsonObject("food");
+                        if (foodObj.has("item")) {
+                            ItemStack item = ItemAdapter.ITEM_READER.fromJson(foodObj, ItemStack.class);
+                            ravenousFoods.add(new RavenousFood(item, hunger_value));
+                        } else if (foodObj.getAsJsonObject().has("tag")) {
+                            TagKey tag = TagKey.create(Registries.ITEM,
+                                    ResourceLocation.parse(foodObj.get("tag").getAsString()));
+                            ravenousFoods.add(new RavenousFood(tag, hunger_value));
+                        }
                     }
                 }
             }

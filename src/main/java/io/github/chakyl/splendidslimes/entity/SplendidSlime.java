@@ -3,6 +3,7 @@ package io.github.chakyl.splendidslimes.entity;
 import dev.shadowsoffire.placebo.reload.DynamicHolder;
 import io.github.chakyl.splendidslimes.SlimyConfig;
 import io.github.chakyl.splendidslimes.data.RavenousFood;
+import io.github.chakyl.splendidslimes.data.RavenousFoods;
 import io.github.chakyl.splendidslimes.data.SlimeBreed;
 import io.github.chakyl.splendidslimes.item.SlimeInspector;
 import io.github.chakyl.splendidslimes.item.SlimeVac;
@@ -21,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.players.OldUsersConverter;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -85,6 +85,11 @@ public class SplendidSlime extends SlimeEntityBase {
         this.entityType = entityType;
         this.tarred = false;
         this.moveControl = new SlimeMoveControl(this);
+
+        /* Set new slimes default hunger and their last digested day to the current day.
+        This avoids instantly ticking them and resetting their hunger to -24k on entity spawn */
+        this.setHunger(SplendidSlime.SLIME_MAX_HUNGER / 2);
+        this.setDayLastDigested(getDay(this.level()));
     }
 
     @Override
@@ -102,7 +107,7 @@ public class SplendidSlime extends SlimeEntityBase {
         if (!this.level().isClientSide) {
             int happiness = this.getHappiness();
             int currentDay = getDay(this.level());
-            if (this.tickCount % 20 == 0 && this.isOwnerOnline() && compareDay(currentDay,this.getDayLastDigested(), 1)) {
+            if (this.tickCount % 20 == 0 && this.isOwnerOnline() && compareDay(currentDay, this.getDayLastDigested(), 1)) {
                 int daysSinceFed = getDayOffset(currentDay, this.getDayLastAte());
                 setDayLastDigested(currentDay);
                 setHunger(this.getHunger() - (SLIME_HUNGRY_THRESHOLD * daysSinceFed));
@@ -216,7 +221,8 @@ public class SplendidSlime extends SlimeEntityBase {
         slimeItemTags.put("slime", id);
         if (isLargo) {
             ItemStack handStack = player.getItemInHand(InteractionHand.MAIN_HAND);
-            if (!handStack.is(ModElements.Items.SLIME_VAC.get())) handStack = player.getItemInHand(InteractionHand.OFF_HAND);
+            if (!handStack.is(ModElements.Items.SLIME_VAC.get()))
+                handStack = player.getItemInHand(InteractionHand.OFF_HAND);
             CompoundTag slimeTag = new CompoundTag();
             slimeTag.put("entity", slimeItemTags.getCompound("entity"));
             slimeTag.put("slime", slimeItemTags.getCompound("slime"));
@@ -624,27 +630,36 @@ public class SplendidSlime extends SlimeEntityBase {
                 this.getServer().getLevel(this.level().dimension()).sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getRandomX(1.0D), this.getRandomY() + 0.5D, this.getRandomZ(1.0D), 1, d0, d1, d2, 0.2);
             }
         }
+
+        if (hasTrait("ravenous")) {
+            RavenousFoods ravenousFoodList = this.getSlime().get().ravenousFoods();
+            RavenousFood ravenousFood = new RavenousFood(food, SlimyConfig.slimeHungerAmount / 4);
+
+            outer:
+            for (RavenousFood rf : ravenousFoodList) {
+                for (ItemStack entry : rf.getFood().getItems()) {
+                    if (food.getItem().getDefaultInstance().is(entry.getItem())) {
+                        ravenousFood = rf;
+                        break outer;
+                    }
+                }
+            }
+            // Decrease happiness gained to be based on the hunger amount filled, instead of giving full happiness for every single food
+            int gain = Math.max(0, Math.min(
+                    ravenousFood.getHungerAmount(),
+                    SLIME_MAX_HUNGER - this.getHunger()));
+            happinessIncrease = happinessIncrease / (SLIME_MAX_HUNGER / gain);
+
+            setHunger(this.getHunger() + ravenousFood.getHungerAmount());
+            setDayLastAte(getDay(this.level()));
+        } else {
+            setHunger(SLIME_MAX_HUNGER);
+            setDayLastAte(getDay(this.level()));
+        }
+
         this.heal(2);
         this.playSound(SoundEvents.CHICKEN_EGG, 1.0F, 0.9F);
         addHappiness(happinessIncrease);
-        if (hasTrait("ravenous")) {
-            boolean foundFood = false;
-            for (RavenousFood ravenousFood : this.getSlime().get().ravenousFoods()) {
-                if (food.getItem().getDefaultInstance().is(ravenousFood.getFood().getItem())) {
-                    setHunger(this.getHunger() + ravenousFood.getHungerAmount());
-                    setDayLastAte(getDay(this.level()));
-                    foundFood = true;
-                    break;
-                }
-            }
-            if (!foundFood) {
-                setHunger(this.getHunger() + Mth.floor((float) SlimyConfig.slimeHungerAmount / 4));
-                setDayLastAte(getDay(this.level()));
-            }
-        } else {
-            setDayLastAte(getDay(this.level()));
-            setHunger(SLIME_MAX_HUNGER);
-        }
 
         if (this.getHunger() == SLIME_MAX_HUNGER && happiness > FURIOUS_THRESHOLD) {
             dropPlort(isFavorite);
@@ -825,7 +840,7 @@ public class SplendidSlime extends SlimeEntityBase {
         super.defineSynchedData();
         this.entityData.define(HAPPINESS, 500);
         this.entityData.define(PICKY_LAST_ATE, 0);
-        this.entityData.define(DAY_LAST_ATE, -1);;
+        this.entityData.define(DAY_LAST_ATE, -1);
         this.entityData.define(DAY_LAST_DIGESTED, -1);
         this.entityData.define(HUNGER, 0);
         this.entityData.define(TARGET_ENTITY, "");
