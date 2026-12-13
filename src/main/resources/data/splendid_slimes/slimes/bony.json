@@ -43,7 +43,13 @@
     },
     {
       "food": {
-        "item": "minecraft:chicken"
+        "tag": "forge:raw_meat"
+      },
+      "hunger_amount": 6000
+    },
+    {
+      "food": {
+        "tag": "forge:cooked_meat"
       },
       "hunger_amount": 8000
     }

@@ -354,11 +354,13 @@ public record SlimeBreed(String breed, MutableComponent name,
                         if (e.getAsJsonObject().has("hunger_amount"))
                             hunger_value = GsonHelper.getAsInt(e.getAsJsonObject(), "hunger_amount");
 
-                        if (e.getAsJsonObject().has("item")) {
-                            ItemStack item = ItemAdapter.ITEM_READER.fromJson(e.getAsJsonObject().getAsJsonObject("food"), ItemStack.class);
+                        JsonObject foodObj = e.getAsJsonObject().getAsJsonObject("food");
+                        if (foodObj.has("item")) {
+                            ItemStack item = ItemAdapter.ITEM_READER.fromJson(foodObj, ItemStack.class);
                             ravenousFoods.add(new RavenousFood(item, hunger_value));
-                        } else if (e.getAsJsonObject().has("tag")) {
-                            TagKey tag = TagKey.create(Registries.ITEM, ResourceLocation.parse(e.getAsJsonObject().get("tag").getAsString()));
+                        } else if (foodObj.getAsJsonObject().has("tag")) {
+                            TagKey tag = TagKey.create(Registries.ITEM,
+                                    ResourceLocation.parse(foodObj.get("tag").getAsString()));
                             ravenousFoods.add(new RavenousFood(tag, hunger_value));
                         }
                     }

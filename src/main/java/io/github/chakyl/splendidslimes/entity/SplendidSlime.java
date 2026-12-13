@@ -22,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.players.OldUsersConverter;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -595,7 +594,6 @@ public class SplendidSlime extends SlimeEntityBase {
                 this.getServer().getLevel(this.level().dimension()).sendParticles(ParticleTypes.NOTE, this.getRandomX(1.0D), this.getRandomY() + 0.5D, this.getRandomZ(1.0D), 1, d0, d1, d2, 0.2);
             }
         }
-        // TODO: Move happiness increase from eating to be AFTER plort drop? for ravenous slimes. Or reduce happiness gain by MAX_HUNGER / RAV_GAIN * MULT?
         int nearbyFriends = SlimeComfortUtils.getNearbyFriends(this).size();
         if (nearbyFriends >= 3) happinessIncrease += 15;
         if (nearbyFriends > 5) happinessIncrease += 15;
@@ -632,32 +630,36 @@ public class SplendidSlime extends SlimeEntityBase {
                 this.getServer().getLevel(this.level().dimension()).sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getRandomX(1.0D), this.getRandomY() + 0.5D, this.getRandomZ(1.0D), 1, d0, d1, d2, 0.2);
             }
         }
+
+        if (hasTrait("ravenous")) {
+            RavenousFoods ravenousFoodList = this.getSlime().get().ravenousFoods();
+            RavenousFood ravenousFood = new RavenousFood(food, SlimyConfig.slimeHungerAmount / 4);
+
+            outer:
+            for (RavenousFood rf : ravenousFoodList) {
+                for (ItemStack entry : rf.getFood().getItems()) {
+                    if (food.getItem().getDefaultInstance().is(entry.getItem())) {
+                        ravenousFood = rf;
+                        break outer;
+                    }
+                }
+            }
+            // Decrease happiness gained to be based on the hunger amount filled, instead of giving full happiness for every single food
+            int gain = Math.max(0, Math.min(
+                    ravenousFood.getHungerAmount(),
+                    SLIME_MAX_HUNGER - this.getHunger()));
+            happinessIncrease = happinessIncrease / (SLIME_MAX_HUNGER / gain);
+
+            setHunger(this.getHunger() + ravenousFood.getHungerAmount());
+            setDayLastAte(getDay(this.level()));
+        } else {
+            setHunger(SLIME_MAX_HUNGER);
+            setDayLastAte(getDay(this.level()));
+        }
+
         this.heal(2);
         this.playSound(SoundEvents.CHICKEN_EGG, 1.0F, 0.9F);
         addHappiness(happinessIncrease);
-        if (hasTrait("ravenous")) {
-            boolean foundFood = false;
-            RavenousFoods ravenousFoodList = this.getSlime().get().ravenousFoods();
-
-            for (RavenousFood ravenousFoodIngredient : ravenousFoodList) {
-                for (ItemStack entry : ravenousFoodIngredient.getFood().getItems()) {
-                    if (food.getItem().getDefaultInstance().is(entry.getItem())) {
-                        setHunger(this.getHunger() + ravenousFoodIngredient.getHungerAmount());
-                        setDayLastAte(getDay(this.level()));
-                        foundFood = true;
-                        break;
-                    }
-                }
-                if (foundFood) break;
-            }
-            if (!foundFood) {
-                setHunger(this.getHunger() + Mth.floor((float) SlimyConfig.slimeHungerAmount / 4));
-                setDayLastAte(getDay(this.level()));
-            }
-        } else {
-            setDayLastAte(getDay(this.level()));
-            setHunger(SLIME_MAX_HUNGER);
-        }
 
         if (this.getHunger() == SLIME_MAX_HUNGER && happiness > FURIOUS_THRESHOLD) {
             dropPlort(isFavorite);
