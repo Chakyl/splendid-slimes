@@ -39,13 +39,19 @@
       "food": {
         "item": "minecraft:milk_bucket"
       },
-      "hunger_amount": 500
+      "hunger_amount": 750
     },
     {
       "food": {
-        "item": "minecraft:chicken"
+        "tag": "forge:raw_meat"
       },
-      "hunger_amount": 200
+      "hunger_amount": 250
+    },
+    {
+      "food": {
+        "tag": "forge:cooked_meat"
+      },
+      "hunger_amount": 500
     }
   ]
 }
