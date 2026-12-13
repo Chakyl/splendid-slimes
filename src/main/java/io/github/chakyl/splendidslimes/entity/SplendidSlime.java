@@ -85,6 +85,11 @@ public class SplendidSlime extends SlimeEntityBase {
         this.entityType = entityType;
         this.tarred = false;
         this.moveControl = new SlimeMoveControl(this);
+
+        /* Set new slimes to have 0 hunger and set their last digested day to the current day.
+        This avoids instantly ticking them and resetting their hunger to -24k */
+        this.setHunger(0);
+        this.setDayLastDigested(getDay(this.level()));
     }
 
     @Override
@@ -102,7 +107,7 @@ public class SplendidSlime extends SlimeEntityBase {
         if (!this.level().isClientSide) {
             int happiness = this.getHappiness();
             int currentDay = getDay(this.level());
-            if (this.tickCount % 20 == 0 && this.isOwnerOnline() && compareDay(currentDay,this.getDayLastDigested(), 1)) {
+            if (this.tickCount % 20 == 0 && this.isOwnerOnline() && compareDay(currentDay, this.getDayLastDigested(), 1)) {
                 int daysSinceFed = getDayOffset(currentDay, this.getDayLastAte());
                 setDayLastDigested(currentDay);
                 setHunger(this.getHunger() - (SLIME_HUNGRY_THRESHOLD * daysSinceFed));
@@ -216,7 +221,8 @@ public class SplendidSlime extends SlimeEntityBase {
         slimeItemTags.put("slime", id);
         if (isLargo) {
             ItemStack handStack = player.getItemInHand(InteractionHand.MAIN_HAND);
-            if (!handStack.is(ModElements.Items.SLIME_VAC.get())) handStack = player.getItemInHand(InteractionHand.OFF_HAND);
+            if (!handStack.is(ModElements.Items.SLIME_VAC.get()))
+                handStack = player.getItemInHand(InteractionHand.OFF_HAND);
             CompoundTag slimeTag = new CompoundTag();
             slimeTag.put("entity", slimeItemTags.getCompound("entity"));
             slimeTag.put("slime", slimeItemTags.getCompound("slime"));
@@ -588,6 +594,7 @@ public class SplendidSlime extends SlimeEntityBase {
                 this.getServer().getLevel(this.level().dimension()).sendParticles(ParticleTypes.NOTE, this.getRandomX(1.0D), this.getRandomY() + 0.5D, this.getRandomZ(1.0D), 1, d0, d1, d2, 0.2);
             }
         }
+        // TODO: Move happiness increase from eating to be AFTER plort drop? for ravenous slimes. Or reduce happiness gain by MAX_HUNGER / RAV_GAIN * MULT?
         int nearbyFriends = SlimeComfortUtils.getNearbyFriends(this).size();
         if (nearbyFriends >= 3) happinessIncrease += 15;
         if (nearbyFriends > 5) happinessIncrease += 15;
@@ -825,7 +832,7 @@ public class SplendidSlime extends SlimeEntityBase {
         super.defineSynchedData();
         this.entityData.define(HAPPINESS, 500);
         this.entityData.define(PICKY_LAST_ATE, 0);
-        this.entityData.define(DAY_LAST_ATE, -1);;
+        this.entityData.define(DAY_LAST_ATE, -1);
         this.entityData.define(DAY_LAST_DIGESTED, -1);
         this.entityData.define(HUNGER, 0);
         this.entityData.define(TARGET_ENTITY, "");

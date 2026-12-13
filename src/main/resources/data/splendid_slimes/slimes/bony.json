@@ -39,13 +39,13 @@
       "food": {
         "item": "minecraft:milk_bucket"
       },
-      "hunger_amount": 500
+      "hunger_amount": 12000
     },
     {
       "food": {
         "item": "minecraft:chicken"
       },
-      "hunger_amount": 200
+      "hunger_amount": 8000
     }
   ]
 }
