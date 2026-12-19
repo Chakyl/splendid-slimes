@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.chakyl.splendidslimes.SplendidSlimes.loc;
+import static io.github.chakyl.splendidslimes.network.ClientPacketHandlers.handleOpenSlimepedia;
 
 
 public record ClientBoundOpenSlimepediaScreenPacket(List<String> unlockedSlimeBreeds) implements CustomPacketPayload {
@@ -29,8 +30,6 @@ public record ClientBoundOpenSlimepediaScreenPacket(List<String> unlockedSlimeBr
     );
 
     public static void handle(ClientBoundOpenSlimepediaScreenPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            Minecraft.getInstance().setScreen(new SlimepediaScreen(packet.unlockedSlimeBreeds()));
-        });
+        handleOpenSlimepedia(packet, context);
     }
 }

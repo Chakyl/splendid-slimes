@@ -8,9 +8,12 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import static io.github.chakyl.splendidslimes.SplendidSlimes.loc;
 
+@OnlyIn(Dist.CLIENT)
 public class PlortPressScreen extends AbstractContainerScreen<PlortPressMenu> {
     public static final ResourceLocation TEXTURE = loc("textures/gui/plort_press.png");
 

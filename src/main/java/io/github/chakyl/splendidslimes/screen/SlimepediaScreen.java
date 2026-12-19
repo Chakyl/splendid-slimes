@@ -38,6 +38,7 @@ import java.util.Optional;
 import static io.github.chakyl.splendidslimes.SplendidSlimes.MODID;
 import static io.github.chakyl.splendidslimes.SplendidSlimes.loc;
 
+@OnlyIn(Dist.CLIENT)
 public class SlimepediaScreen extends Screen {
     private static final ResourceLocation GUI_LOCATION = loc("textures/slimepedia/slimepedia.png");
     private static final int MAX_VISIBLE_SLIME_BREED_BUTTONS_BUTTONS = 16;
