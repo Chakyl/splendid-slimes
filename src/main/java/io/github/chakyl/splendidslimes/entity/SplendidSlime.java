@@ -304,7 +304,7 @@ public class SplendidSlime extends SlimeEntityBase {
     }
 
     public boolean isOwnerOnline() {
-        if (!this.getTamed()) return true;
+        if (!this.getTamed() || !SlimyConfig.slimeOwnerOfflineCheck) return true;
         return (this.getServer().getPlayerList().getPlayer(this.getOwnerUUID()) != null);
     }
 
