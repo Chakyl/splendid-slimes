@@ -558,10 +558,11 @@ public class SplendidSlime extends SlimeEntityBase {
     }
 
     public void handleFeed(boolean isFavorite, ItemStack food) {
+        if (food== null || food.isEmpty()) return;
         int happiness = getHappiness();
         int happinessIncrease = isFavorite ? 50 : 25;
         boolean displayAngerParticles = false;
-        if (food != null && food.is(ModElements.Items.SLIME_CANDY.get())) {
+        if ( food.is(ModElements.Items.SLIME_CANDY.get())) {
             handleSlimeCandy();
             for (int i = 0; i < 8; i++) {
                 double d0 = this.random.nextGaussian() * 0.04D;
@@ -611,15 +612,13 @@ public class SplendidSlime extends SlimeEntityBase {
             addHappiness(-40);
         }
         if (this.hasTrait("picky") && this.isLargo()) {
-            if (food != null) {
-                boolean isPrimary = this.isPrimaryFood(food);
-                if (this.getPickyLastAte() == 0 && isPrimary || this.getPickyLastAte() == 1 && !isPrimary) {
-                    displayAngerParticles = true;
-                    happinessIncrease = -60;
-                } else {
-                    if (this.getPickyLastAte() == 1) this.setPickyLastAte(0);
-                    else this.setPickyLastAte(1);
-                }
+            boolean isPrimary = this.isPrimaryFood(food);
+            if (this.getPickyLastAte() == 0 && isPrimary || this.getPickyLastAte() == 1 && !isPrimary) {
+                displayAngerParticles = true;
+                happinessIncrease = -60;
+            } else {
+                if (this.getPickyLastAte() == 1) this.setPickyLastAte(0);
+                else this.setPickyLastAte(1);
             }
         }
         if (displayAngerParticles) {

@@ -1,12 +1,7 @@
 {
   "type": "splendid_slimes:plort_pressing",
   "ingredient": {
-    "item": "splendid_slimes:slime_heart",
-    "nbt": {
-      "slime": {
-        "id": "splendid_slimes:blazing"
-      }
-    }
+    "item": "minecraft:ender_pearl"
   },
   "output": {
     "item": "splendid_slimes:slime_heart",
