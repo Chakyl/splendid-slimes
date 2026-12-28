@@ -215,7 +215,7 @@ public record SlimeBreed(String breed, MutableComponent name,
             JsonArray ravenousFoods = new JsonArray();
             for (RavenousFood ravenousFood : input.ravenousFoods) {
                 JsonObject foodObj = new JsonObject();
-                foodObj.add("item", ravenousFood.getFood().toJson());
+                foodObj.add("food", ravenousFood.getFood().toJson());
                 foodObj.addProperty("hunger_amount", ravenousFood.getHungerAmount());
                 ravenousFoods.add(foodObj);
             }
